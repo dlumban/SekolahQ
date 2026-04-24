@@ -1,0 +1,23 @@
+export const MODULE_IDS = {
+  KERNEL: 'kernel',
+  ATTENDANCE: 'attendance',
+  FINANCE: 'finance',
+  COMMUNICATION: 'communication',
+  EDUCATION: 'education',
+  AI: 'ai',
+  ADMIN: 'admin',
+} as const
+
+export type ModuleId = (typeof MODULE_IDS)[keyof typeof MODULE_IDS]
+
+export const MODULE_DEPENDENCIES: Record<ModuleId, ModuleId[]> = {
+  [MODULE_IDS.KERNEL]: [],
+  [MODULE_IDS.ATTENDANCE]: [MODULE_IDS.KERNEL],
+  [MODULE_IDS.FINANCE]: [MODULE_IDS.KERNEL],
+  [MODULE_IDS.COMMUNICATION]: [MODULE_IDS.KERNEL],
+  [MODULE_IDS.EDUCATION]: [MODULE_IDS.KERNEL],
+  [MODULE_IDS.AI]: [MODULE_IDS.KERNEL, MODULE_IDS.EDUCATION],
+  [MODULE_IDS.ADMIN]: [MODULE_IDS.KERNEL],
+}
+
+export const ALWAYS_ACTIVE_MODULES: ModuleId[] = [MODULE_IDS.KERNEL, MODULE_IDS.ADMIN]

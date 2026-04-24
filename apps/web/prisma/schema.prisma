@@ -1,0 +1,377 @@
+// SekolahQ – Prisma Schema
+// Multi-tenant via Row-Level Security (school_id on every table)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── KERNEL ───────────────────────────────────────────────────
+
+model School {
+  id               String   @id @default(cuid())
+  npsn             String?  @unique
+  name             String
+  address          String
+  level            SchoolLevel
+  logoUrl          String?
+  accreditation    String?
+  subscriptionTier SubscriptionTier @default(STARTER)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  users            User[]
+  classes          SchoolClass[]
+  academicYears    AcademicYear[]
+  moduleConfigs    SchoolModuleConfig[]
+  students         Student[]
+  teachers         Teacher[]
+  announcements    Announcement[]
+  invoices         Invoice[]
+  payments         Payment[]
+  attendanceRecords AttendanceRecord[]
+
+  @@map("schools")
+}
+
+model SchoolModuleConfig {
+  id         String   @id @default(cuid())
+  schoolId   String
+  moduleId   String
+  isActive   Boolean  @default(false)
+  config     Json     @default("{}")
+  enabledAt  DateTime?
+  disabledAt DateTime?
+
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, moduleId])
+  @@map("school_module_configs")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  schoolId  String
+  phone     String
+  name      String
+  role      Role
+  avatarUrl String?
+  isActive  Boolean  @default(true)
+  lastLoginAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student   Student? @relation("StudentUser")
+  teacher   Teacher? @relation("TeacherUser")
+  parentOf  Student[] @relation("StudentParent")
+  sessions  UserSession[]
+  otpCodes  OtpCode[]
+  auditLogs AuditLog[]
+
+  @@unique([schoolId, phone])
+  @@map("users")
+}
+
+model UserSession {
+  id           String   @id @default(cuid())
+  userId       String
+  token        String   @unique
+  refreshToken String   @unique
+  expiresAt    DateTime
+  deviceInfo   String?
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_sessions")
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  userId    String?
+  phone     String
+  code      String
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("otp_codes")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  schoolId   String
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  oldValue   Json?
+  newValue   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+// ─── SCHOOL STRUCTURE ─────────────────────────────────────────
+
+model AcademicYear {
+  id        String   @id @default(cuid())
+  schoolId  String
+  year      String
+  semester  Int
+  isActive  Boolean  @default(false)
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classes   SchoolClass[]
+
+  @@unique([schoolId, year, semester])
+  @@map("academic_years")
+}
+
+model SchoolClass {
+  id               String   @id @default(cuid())
+  schoolId         String
+  academicYearId   String
+  name             String
+  grade            Int
+  homeroomTeacherId String?
+
+  school           School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear     AcademicYear @relation(fields: [academicYearId], references: [id])
+  students         Student[]
+  attendanceRecords AttendanceRecord[]
+
+  @@unique([schoolId, academicYearId, name])
+  @@map("school_classes")
+}
+
+model Student {
+  id           String   @id @default(cuid())
+  schoolId     String
+  nis          String
+  nisn         String?
+  name         String
+  classId      String
+  userId       String?  @unique
+  parentUserId String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  school       School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class        SchoolClass @relation(fields: [classId], references: [id])
+  user         User?       @relation("StudentUser", fields: [userId], references: [id])
+  parent       User?       @relation("StudentParent", fields: [parentUserId], references: [id])
+  attendanceRecords AttendanceRecord[]
+  invoices     Invoice[]
+
+  @@unique([schoolId, nis])
+  @@map("students")
+}
+
+model Teacher {
+  id         String   @id @default(cuid())
+  schoolId   String
+  nip        String?
+  userId     String   @unique
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user       User     @relation("TeacherUser", fields: [userId], references: [id])
+
+  @@map("teachers")
+}
+
+// ─── ATTENDANCE MODULE ────────────────────────────────────────
+
+model AttendanceRecord {
+  id          String           @id @default(cuid())
+  schoolId    String
+  studentId   String
+  classId     String
+  date        DateTime         @db.Date
+  status      AttendanceStatus
+  notes       String?
+  recordedBy  String
+  recordedAt  DateTime
+  syncedAt    DateTime?
+  isConflict  Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student     Student     @relation(fields: [studentId], references: [id])
+  class       SchoolClass @relation(fields: [classId], references: [id])
+
+  @@unique([schoolId, studentId, date])
+  @@index([schoolId, classId, date])
+  @@map("attendance_records")
+}
+
+model SyncConflict {
+  id           String   @id @default(cuid())
+  schoolId     String
+  entityType   String
+  entityId     String
+  clientData   Json
+  serverData   Json
+  resolution   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  @@map("sync_conflicts")
+}
+
+// ─── FINANCE MODULE ───────────────────────────────────────────
+
+model Invoice {
+  id           String        @id @default(cuid())
+  schoolId     String
+  studentId    String
+  title        String
+  description  String?
+  amount       Int
+  paidAmount   Int           @default(0)
+  status       PaymentStatus @default(PENDING)
+  dueDate      DateTime
+  paidAt       DateTime?
+  academicYear String
+  month        Int?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student      Student       @relation(fields: [studentId], references: [id])
+  payments     Payment[]
+
+  @@index([schoolId, studentId, status])
+  @@map("invoices")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  schoolId        String
+  invoiceId       String
+  amount          Int
+  method          PaymentMethod
+  gatewayRef      String?
+  idempotencyKey  String        @unique
+  status          String        @default("PENDING")
+  gatewayResponse Json?
+  paidAt          DateTime?
+  receiptUrl      String?
+  createdAt       DateTime      @default(now())
+
+  school          School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id])
+
+  @@index([schoolId, invoiceId])
+  @@map("payments")
+}
+
+// ─── COMMUNICATION MODULE ─────────────────────────────────────
+
+model Announcement {
+  id          String   @id @default(cuid())
+  schoolId    String
+  authorId    String
+  title       String
+  content     String
+  targetType  String   @default("ALL")
+  targetIds   String[]
+  isPinned    Boolean  @default(false)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, publishedAt(sort: Desc)])
+  @@map("announcements")
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  schoolId   String
+  userId     String
+  type       String
+  title      String
+  body       String
+  data       Json?
+  isRead     Boolean  @default(false)
+  readAt     DateTime?
+  channel    String   @default("IN_APP")
+  createdAt  DateTime @default(now())
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+// ─── ENUMS ────────────────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  KEPALA_SEKOLAH
+  TATA_USAHA
+  FINANCE_STAFF
+  GURU
+  WALI_KELAS
+  GURU_BK
+  SISWA
+  ORANG_TUA
+}
+
+enum SchoolLevel {
+  SD
+  SMP
+  SMA
+  SMK
+}
+
+enum SubscriptionTier {
+  STARTER
+  REGULER
+  PRO
+  ENTERPRISE
+}
+
+enum AttendanceStatus {
+  HADIR
+  SAKIT
+  IZIN
+  ALPHA
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  VA_BCA
+  VA_MANDIRI
+  VA_BNI
+  VA_BRI
+  QRIS
+  GOPAY
+  OVO
+  DANA
+  MANUAL
+}

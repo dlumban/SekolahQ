@@ -1,0 +1,5 @@
+{
+  "extends": "@sekolahq/config/typescript/nextjs",
+  "compilerOptions": { "outDir": "dist" },
+  "include": ["src"]
+}

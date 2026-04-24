@@ -1,0 +1,5 @@
+{
+  "extends": "@sekolahq/config/typescript/base",
+  "compilerOptions": { "outDir": "dist" },
+  "include": ["src"]
+}

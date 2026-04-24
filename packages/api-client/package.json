@@ -1,0 +1,22 @@
+{
+  "name": "@sekolahq/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sekolahq/types": "workspace:*",
+    "@trpc/client": "^11.0.0",
+    "@trpc/react-query": "^11.0.0",
+    "@trpc/server": "^11.0.0",
+    "@tanstack/react-query": "^5.62.7",
+    "superjson": "^2.2.1"
+  },
+  "devDependencies": {
+    "@sekolahq/config": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}

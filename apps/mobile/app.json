@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "SekolahQ",
+    "slug": "sekolahq",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "sekolahq",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#1A73E8"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "id.sekolahq.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1A73E8"
+      },
+      "package": "id.sekolahq.app"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

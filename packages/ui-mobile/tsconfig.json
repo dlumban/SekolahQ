@@ -1,0 +1,5 @@
+{
+  "extends": "@sekolahq/config/typescript/react-native",
+  "compilerOptions": { "outDir": "dist" },
+  "include": ["src"]
+}

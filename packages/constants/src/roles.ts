@@ -1,0 +1,25 @@
+export const ROLES = {
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  KEPALA_SEKOLAH: 'KEPALA_SEKOLAH',
+  TATA_USAHA: 'TATA_USAHA',
+  FINANCE_STAFF: 'FINANCE_STAFF',
+  GURU: 'GURU',
+  WALI_KELAS: 'WALI_KELAS',
+  GURU_BK: 'GURU_BK',
+  SISWA: 'SISWA',
+  ORANG_TUA: 'ORANG_TUA',
+} as const
+
+export type Role = (typeof ROLES)[keyof typeof ROLES]
+
+export const ADMIN_ROLES: Role[] = [
+  ROLES.SUPER_ADMIN,
+  ROLES.KEPALA_SEKOLAH,
+  ROLES.TATA_USAHA,
+]
+
+export const TEACHER_ROLES: Role[] = [
+  ROLES.GURU,
+  ROLES.WALI_KELAS,
+  ROLES.GURU_BK,
+]
